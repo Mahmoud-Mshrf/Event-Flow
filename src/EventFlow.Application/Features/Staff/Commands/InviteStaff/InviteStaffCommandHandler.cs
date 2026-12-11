@@ -6,6 +6,7 @@ using EventFlow.Domain.Common.Results;
 using EventFlow.Domain.StaffInvitations;
 using EventFlow.Domain.StaffInvitations.Enums;
 using EventFlow.Domain.Users;
+using MassTransit;
 using MassTransit.Transports;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +22,7 @@ internal sealed class InviteStaffCommandHandler(
     IPasswordHasher passwordHasher,
     IDateTimeProvider dateTimeProvider,
     IEmailSender emailSender,
-    IOptions<FrontendSettings> frontendSettings,HybridCache cache,PublishEndpoint publishEndpoint)
+    IOptions<FrontendSettings> frontendSettings,HybridCache cache,IPublishEndpoint publishEndpoint)
     : IRequestHandler<InviteStaffCommand, Result<Success>>
 {
     public async Task<Result<Success>> Handle(

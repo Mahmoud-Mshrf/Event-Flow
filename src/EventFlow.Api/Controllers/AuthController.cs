@@ -31,7 +31,7 @@ public sealed class AuthController(ISender sender) : ApiController
 
         return result.Match(
             _ => NoContent(),
-            Problem);
+            errors => Problem(errors, StatusCodes.Status422UnprocessableEntity));
     }
 
     [HttpPost("register/organizer")]

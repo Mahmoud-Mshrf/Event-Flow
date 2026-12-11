@@ -7,14 +7,14 @@ namespace EventFlow.Infrastructure.Messaging.Consumers;
 
 public sealed class EmailConsumer(
     IEmailSender emailSender,
-    ILogger<EmailConsumer> logger,CancellationToken cancellationToken)
+    ILogger<EmailConsumer> logger)
     : IConsumer<EmailMessage>
 {
     public async Task Consume(ConsumeContext<EmailMessage> context)
     {
         var msg = context.Message;
 
-        await emailSender.SendAsync(msg.To, msg.Subject, msg.Body,msg.IsHtml,cancellationToken);
+        await emailSender.SendAsync(msg.To, msg.Subject, msg.Body,msg.IsHtml,context.CancellationToken);
 
         logger.LogInformation(
             "Email sent to {To} with subject '{Subject}'.",

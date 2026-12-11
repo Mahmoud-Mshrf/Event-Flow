@@ -1,3 +1,4 @@
+using EventFlow.Application.Messages;
 using EventFlow.Domain.Events;
 using EventFlow.Domain.Identity;
 using EventFlow.Domain.Orders;
@@ -26,6 +27,7 @@ public interface IAppDbContext
     DbSet<RefreshToken> RefreshTokens {get;}
     DbSet<ProcessedWebhookEvent> ProcessedWebhookEvents{get;}
     DbSet<StaffInvitation> StaffInvitations { get; }
+    DbSet<PendingAttendeeConfirmationEmail> PendingAttendeeConfirmationEmails { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }
 

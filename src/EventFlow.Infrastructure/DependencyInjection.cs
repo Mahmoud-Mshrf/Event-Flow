@@ -179,6 +179,7 @@ public static class DependencyInjection
         services.AddHostedService<OrderExpirationJob>();
         services.AddHostedService<EventStatusAutomationJob>();
         services.AddHostedService<TokenCleanupJob>();
+        services.AddHostedService<AttendeeConfirmationEmailJob>();
         return services;
         
     }
