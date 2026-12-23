@@ -1,12 +1,14 @@
-using System.Security.Cryptography;
 using EventFlow.Application.Common.Helpers;
 using EventFlow.Application.Common.Interfaces;
+using EventFlow.Application.Messages;
+using EventFlow.Application.Settings;
 using EventFlow.Domain.Common.Results;
 using EventFlow.Domain.Identity;
 using EventFlow.Domain.Users;
-using EventFlow.Domain.Users.Events;
 using MediatR;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace EventFlow.Application.Features.Authentication.Commands.RegisterAttendee;  
 public sealed record RegisterAttendeeCommand(
@@ -17,7 +19,8 @@ public sealed record RegisterAttendeeCommand(
 
 public sealed class RegisterAttendeeCommandHandler(
     IAppDbContext db,
-    IPasswordHasher passwordHasher) : IRequestHandler<RegisterAttendeeCommand, Result<Success>>
+    IPasswordHasher passwordHasher,
+    IOptions<VerificationTokenSettings> tokenSettings) : IRequestHandler<RegisterAttendeeCommand, Result<Success>>
 {
     public async Task<Result<Success>> Handle(RegisterAttendeeCommand request, CancellationToken ct)
     {
@@ -43,23 +46,47 @@ public sealed class RegisterAttendeeCommandHandler(
 
         var rawCode = OtpGenerator.Generate();
         var codeHash = passwordHasher.Hash(rawCode);
+        var hours = tokenSettings.Value.EmailConfirmationExpiryHours;
 
         var verificationToken = VerificationToken.Create(
             Guid.NewGuid(),
             user.Id,
             VerificationTokenType.EmailConfirmation,
             codeHash,
-            validFor: TimeSpan.FromHours(24));
+            validFor: TimeSpan.FromHours(hours));
 
-        // Raise the event — will be dispatched by DbContext after SaveChangesAsync
-        user.AddDomainEvent(new AttendeeRegisteredDomainEvent(user.Id, user.Email, rawCode));
+        var confirmation = new PendingAttendeeConfirmationEmail
+        {
+            Id = verificationToken.Id,
+            Recipient = user.Email,
+            Body = $"""
+                <h2>Welcome to EventFlow!</h2>
+                <p>Please confirm your email address with the code below:</p>
+                {EmailHtml.Code(rawCode)}
+                <p>This code expires in {hours} hours.</p>
+                <p style="color:#6b7280;font-size:13px;">
+                    If you didn't create an account, you can ignore this email.
+                </p>
+                """,
+            ExpiresAtUtc = verificationToken.ExpiresAtUtc,
+            AvailableAtUtc = DateTime.UtcNow
+        };
 
         await db.Users.AddAsync(user, ct);
         await db.VerificationTokens.AddAsync(verificationToken, ct);
+        await db.PendingAttendeeConfirmationEmails.AddAsync(confirmation, ct);
 
-        // SaveChangesAsync commits, then dispatches AttendeeRegisteredDomainEvent
-        // The email sends in the background — handler returns without waiting for it
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (
+            ex.InnerException is SqlException sqlException &&
+            (sqlException.Number is 2601 or 2627) &&
+            sqlException.Message.Contains("'IX_Users_Email'", StringComparison.Ordinal))
+        {
+            return UserErrors.EmailAlreadyInUse;
+        }
 
         return Result.Success;
     }

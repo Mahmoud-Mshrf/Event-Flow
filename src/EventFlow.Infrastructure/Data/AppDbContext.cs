@@ -1,4 +1,5 @@
 using EventFlow.Application.Common.Interfaces;
+using EventFlow.Application.Messages;
 using EventFlow.Domain.Common;
 using EventFlow.Domain.Events;
 using EventFlow.Domain.Identity;
@@ -43,6 +44,8 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<VerificationToken> VerificationTokens => Set<VerificationToken>();
     public DbSet<ProcessedWebhookEvent> ProcessedWebhookEvents => Set<ProcessedWebhookEvent>();
     public DbSet<StaffInvitation> StaffInvitations => Set<StaffInvitation>();
+    public DbSet<PendingAttendeeConfirmationEmail> PendingAttendeeConfirmationEmails =>
+        Set<PendingAttendeeConfirmationEmail>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -50,6 +53,12 @@ public sealed class AppDbContext : DbContext, IAppDbContext
 
         // Picks up all IEntityTypeConfiguration<T> classes in this assembly
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        modelBuilder.Entity<PendingAttendeeConfirmationEmail>(email =>
+        {
+            email.Property(message => message.Recipient).HasMaxLength(256);
+            email.HasIndex(message => message.AvailableAtUtc);
+            email.HasIndex(message => message.ExpiresAtUtc);
+        });
         // ── Global Query Filters ──────────────────────────────────────
         // User intentionally has NO global query filter
         // Auth endpoints have no tenant context (unauthenticated)

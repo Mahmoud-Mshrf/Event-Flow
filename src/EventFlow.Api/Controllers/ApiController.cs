@@ -7,13 +7,16 @@ namespace EventFlow.Api.Controllers;
 [ApiController]
 public abstract class ApiController : ControllerBase
 {
-    protected ActionResult Problem(List<Error> errors)
+    protected ActionResult Problem(List<Error> errors) =>
+        Problem(errors, StatusCodes.Status400BadRequest);
+
+    protected ActionResult Problem(List<Error> errors, int validationStatusCode)
     {
         if (errors.Count == 0)
             return Problem();
 
         if (errors.All(e => e.Type == ErrorType.Validation))
-            return ValidationProblem(errors);
+            return ValidationProblem(errors, validationStatusCode);
 
         return Problem(errors[0]);
     }
@@ -35,13 +38,13 @@ public abstract class ApiController : ControllerBase
         return Problem(statusCode: statusCode, title: error.Code, detail: error.Description);
     }
 
-    private ActionResult ValidationProblem(List<Error> errors)
+    private ActionResult ValidationProblem(List<Error> errors, int statusCode)
     {
         var modelState = new ModelStateDictionary();
 
         foreach (var error in errors)
             modelState.AddModelError(error.Code, error.Description);
 
-        return ValidationProblem(modelState);
+        return ValidationProblem(statusCode: statusCode, modelStateDictionary: modelState);
     }
 }
