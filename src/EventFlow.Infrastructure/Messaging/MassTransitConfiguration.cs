@@ -18,6 +18,7 @@ public static class MassTransitConfiguration
             // Register all consumers
             x.AddConsumer<TicketIssuanceConsumer>();
             x.AddConsumer<EmailConsumer>();
+            x.AddConsumer<AttendeeConfirmationEmailFaultConsumer>();
             // x.AddConsumer<EmailNotificationConsumer>();
 
             x.UsingRabbitMq((ctx, cfg) =>

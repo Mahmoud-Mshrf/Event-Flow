@@ -56,6 +56,10 @@ public sealed class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<PendingAttendeeConfirmationEmail>(email =>
         {
             email.Property(message => message.Recipient).HasMaxLength(256);
+            email.HasOne(message => message.VerificationToken)
+                .WithOne()
+                .HasForeignKey<PendingAttendeeConfirmationEmail>(message => message.Id)
+                .OnDelete(DeleteBehavior.Cascade);
             email.HasIndex(message => message.AvailableAtUtc);
             email.HasIndex(message => message.ExpiresAtUtc);
         });

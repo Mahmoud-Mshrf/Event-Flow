@@ -55,22 +55,8 @@ public sealed class RegisterAttendeeCommandHandler(
             codeHash,
             validFor: TimeSpan.FromHours(hours));
 
-        var confirmation = new PendingAttendeeConfirmationEmail
-        {
-            Id = verificationToken.Id,
-            Recipient = user.Email,
-            Body = $"""
-                <h2>Welcome to EventFlow!</h2>
-                <p>Please confirm your email address with the code below:</p>
-                {EmailHtml.Code(rawCode)}
-                <p>This code expires in {hours} hours.</p>
-                <p style="color:#6b7280;font-size:13px;">
-                    If you didn't create an account, you can ignore this email.
-                </p>
-                """,
-            ExpiresAtUtc = verificationToken.ExpiresAtUtc,
-            AvailableAtUtc = DateTime.UtcNow
-        };
+        var confirmation = PendingAttendeeConfirmationEmail.Create(
+            verificationToken, user.Email, rawCode, hours);
 
         await db.Users.AddAsync(user, ct);
         await db.VerificationTokens.AddAsync(verificationToken, ct);

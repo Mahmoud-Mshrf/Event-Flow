@@ -173,7 +173,13 @@ public static class DependencyInjection
 
         services.AddScoped<IPaymentGateway, PaymobPaymentGateway>();
         services.Configure<QrCodeSettings>(configuration.GetSection("QrCode"));
-        services.Configure<VerificationTokenSettings>(configuration.GetSection("VerificationTokens"));
+        services.AddOptions<VerificationTokenSettings>()
+            .Bind(configuration.GetSection("VerificationTokens"))
+            .Validate(settings => settings.UnconfirmedAttendeeRetentionHours > 0 &&
+                settings.MaxConfirmationEmailPublishAttempts > 0 &&
+                settings.EmailConfirmationExpiryHours > 0,
+                "Attendee retention, confirmation expiry and publish attempts must be positive.")
+            .ValidateOnStart();
         services.AddScoped<IQrCodeService, QrCodeService>();
         services.AddMessaging(configuration);
         services.AddHostedService<OrderExpirationJob>();

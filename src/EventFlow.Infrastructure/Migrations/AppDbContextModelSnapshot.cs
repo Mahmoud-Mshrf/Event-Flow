@@ -25,8 +25,10 @@ namespace EventFlow.Infrastructure.Migrations
             modelBuilder.Entity("EventFlow.Application.Messages.PendingAttendeeConfirmationEmail", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("AvailableAtUtc")
                         .HasColumnType("datetime2");
@@ -706,6 +708,17 @@ namespace EventFlow.Infrastructure.Migrations
                         .HasFilter("[TenantId] IS NOT NULL");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("EventFlow.Application.Messages.PendingAttendeeConfirmationEmail", b =>
+                {
+                    b.HasOne("EventFlow.Domain.Identity.VerificationToken", "VerificationToken")
+                        .WithOne()
+                        .HasForeignKey("EventFlow.Application.Messages.PendingAttendeeConfirmationEmail", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("VerificationToken");
                 });
 
             modelBuilder.Entity("EventFlow.Domain.Events.Event", b =>
